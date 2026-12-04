@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="shortcut icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="shortcut icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1b1431">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,8 @@
 <iframe id="app"></iframe>
 
 <script>
-const EXEC = 'https://script.google.com/macros/s/AKfycbw8MU-Jh9WydxKUYkrnukJqvMkckFjozWOVE1PnMBH3rvVoNrJm4Ko3FwD5j8EBXO8n/exec?admin=rt02rw07admin';
+const BASE = 'https://script.google.com/macros/s/AKfycbw8MU-Jh9WydxKUYkrnukJqvMkckFjozWOVE1PnMBH3rvVoNrJm4Ko3FwD5j8EBXO8n/exec';
+const EXEC = BASE + '?admin=rt02rw07admin';
 const SEEN_KEY = 'pwa-info-seen';
 const SEEN_AFTER_MS = 12000;
 let latestIds = [], timer = null;
@@ -34,7 +35,7 @@ function paint(n) {
 
 async function check() {
   try {
-    const r = await fetch(EXEC + '?action=badge&t=' + Date.now());
+    const r = await fetch(BASE + '?action=badge&t=' + Date.now());
     const d = await r.json();
     latestIds = d.info.map(x => String(x.id));
     let seen = getSeen();
