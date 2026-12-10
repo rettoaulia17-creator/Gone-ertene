@@ -1,4 +1,4 @@
-const BASE = 'https://script.google.com/macros/s/AKfycbw8MU-Jh9WydxKUYkrnukJqvMkckFjozWOVE1PnMBH3rvVoNrJm4Ko3FwD5j8EBXO8n/exec';
+const BASE = 'https://script.google.com/macros/s/AKfycbxyibRoUj7FiPi8M9q_p0GRuvUfcQWMhELs4H8NfYboPRk7-VNIRiU8lxmteTilvjms/exec';
 const DB_NAME = 'rt-badge';
 const STORE = 'kv';
 const KEY_SEEN = 'seen';
