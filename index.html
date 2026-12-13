@@ -45,6 +45,13 @@ iframe{border:0;width:100%;height:100%;display:block;background:#000}
 .ld-titik span:nth-child(2){animation-delay:.15s;background:#ff7d75}
 .ld-titik span:nth-child(3){animation-delay:.3s;background:#5fa8ff}
 @keyframes lompat{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-8px);opacity:1}}
+
+/* ===== FORM KUNCI ADMIN ===== */
+#kunci{position:fixed;inset:0;z-index:8000;background:#000;color:#e8eaee;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;font-family:system-ui,sans-serif}
+#kunci[hidden]{display:none}
+#kunci>*{width:100%;max-width:320px;margin:0 auto;box-sizing:border-box}
+#kunci input{font-size:16px;padding:12px;border-radius:8px;border:1px solid #555;background:#111;color:#fff}
+#kunci button{font-size:16px;font-weight:700;padding:12px;border:0;border-radius:8px;background:#ffb04f;color:#000}
 </style>
 </head>
 <body>
@@ -60,9 +67,15 @@ iframe{border:0;width:100%;height:100%;display:block;background:#000}
 
 <iframe id="app" allow="autoplay; fullscreen"></iframe>
 
+<form id="kunci" hidden>
+  <label for="kunci-isi">Kunci admin</label>
+  <input id="kunci-isi" type="password" autocomplete="off" required>
+  <button type="submit">Masuk</button>
+</form>
+
 <script>
 const BASE = 'https://script.google.com/macros/s/AKfycbxyibRoUj7FiPi8M9q_p0GRuvUfcQWMhELs4H8NfYboPRk7-VNIRiU8lxmteTilvjms/exec';
-const EXEC = BASE + '?admin=rt02rw07admin';
+const KEY_ADMIN = 'rt-admin-key';   // kunci admin hanya disimpan di HP ini, jangan ditulis di file
 const SEEN_AFTER_MS = 12000;
 const DB_NAME = 'rt-badge', STORE = 'kv', KEY_SEEN = 'seen';
 let latestIds = [], timer = null;
@@ -83,7 +96,34 @@ window.addEventListener('message', function (e) {
 document.getElementById('app').addEventListener('load', function () { siap(); });
 setTimeout(siap, 2000);   // layar loading tampil maksimal 2 detik (bisa lebih cepat bila aplikasi sudah siap)
 
-document.getElementById('app').src = EXEC;
+/* ---- KUNCI ADMIN: diketik sekali, lalu tersimpan di HP ---- */
+(function () {
+  const form = document.getElementById('kunci'), isian = document.getElementById('kunci-isi');
+  let kunci = '';
+  try {
+    /* pintasan "Ganti kunci admin" membuka index.html?kunci */
+    if (new URLSearchParams(location.search).has('kunci')) {
+      localStorage.removeItem(KEY_ADMIN);
+      history.replaceState(null, '', location.pathname);
+    }
+    kunci = localStorage.getItem(KEY_ADMIN) || '';
+  } catch (e) {}
+  function buka(k) {
+    form.hidden = true;
+    document.getElementById('app').src = BASE + '?admin=' + encodeURIComponent(k);
+  }
+  if (kunci) { buka(kunci); return; }
+  siap();
+  form.hidden = false;
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const k = isian.value.trim();
+    if (!k) return;
+    try { localStorage.setItem(KEY_ADMIN, k); } catch (err) {}
+    isian.value = '';
+    buka(k);
+  });
+})();
 
 /* ---- penyimpanan "sudah dilihat" di IndexedDB (dipakai bersama sw.js) ---- */
 function openDb() {
