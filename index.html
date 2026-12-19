@@ -56,6 +56,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:#000}
 #kamfoto.kilat::after{content:"";position:absolute;inset:0;background:#fff;opacity:.6;pointer-events:none}
 #kamfoto .kf-info{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);background:rgba(0,0,0,.65);padding:10px 12px;text-align:center;font-weight:600;font-size:13px;line-height:1.4;border-radius:10px}
 #kamfoto .kf-info.bad{background:#bf3b34}
+#kamfoto .kf-info:empty{display:none}
 #kamfoto .kf-bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;align-items:center;justify-content:space-around;padding:0 16px}
 #kamfoto .kf-shot{width:72px;height:72px;padding:0;border:5px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 0 0 3px rgba(0,0,0,.35);border-radius:50%}
 #kamfoto .kf-shot:active{background:#fff}
@@ -172,7 +173,7 @@ setTimeout(siap, 2000);   // layar loading tampil maksimal 2 detik (bisa lebih c
     el.hidden = true; el.classList.remove('mati', 'depan', 'kilat');
     if (beritahu) kirim('selesai');
   }
-  function gagal(t) { stop(); setInfo(t, true); el.classList.add('mati'); }
+  function gagal(t) { stop(); setInfo('', false); el.classList.add('mati'); }   /* tanpa pesan merah; tombol "Kamera HP" tetap muncul */
   async function mulai() {
     stop();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
