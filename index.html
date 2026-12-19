@@ -47,6 +47,24 @@ iframe{border:0;width:100%;height:100%;display:block;background:#000}
 .ld-titik span:nth-child(3){animation-delay:.3s;background:#5fa8ff}
 @keyframes lompat{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-8px);opacity:1}}
 
+/* ===== KAMERA FOTO (dijalankan di halaman induk agar izin kamera bisa muncul) ===== */
+#kamfoto{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#kamfoto[hidden]{display:none}
+#kamfoto video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#kamfoto.depan video{transform:scaleX(-1)}
+#kamfoto.mati video{display:none}
+#kamfoto.kilat::after{content:"";position:absolute;inset:0;background:#fff;opacity:.6;pointer-events:none}
+#kamfoto .kf-info{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);background:rgba(0,0,0,.65);padding:10px 12px;text-align:center;font-weight:600;font-size:13px;line-height:1.4;border-radius:10px}
+#kamfoto .kf-info.bad{background:#bf3b34}
+#kamfoto .kf-bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;align-items:center;justify-content:space-around;padding:0 16px}
+#kamfoto .kf-shot{width:72px;height:72px;padding:0;border:5px solid #fff;background:rgba(255,255,255,.25);box-shadow:0 0 0 3px rgba(0,0,0,.35);border-radius:50%}
+#kamfoto .kf-shot:active{background:#fff}
+#kamfoto.mati .kf-shot{opacity:.3;pointer-events:none}
+#kamfoto .kf-sm{min-width:84px;height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:14px;border-radius:12px}
+#kamfoto .kf-native{display:none;position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);height:48px;margin:0;align-items:center;justify-content:center;overflow:hidden;background:#e2b84f;color:#0b2058;font-weight:800;font-size:14px;border-radius:12px}
+#kamfoto.mati .kf-native{display:flex}
+#kamfoto .kf-native input{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;opacity:0;font-size:0}
+
 /* ===== FORM KUNCI ADMIN ===== */
 #kunci{position:fixed;inset:0;z-index:8000;background:#000;color:#e8eaee;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px;font-family:system-ui,sans-serif}
 #kunci[hidden]{display:none}
@@ -67,6 +85,17 @@ iframe{border:0;width:100%;height:100%;display:block;background:#000}
 </div>
 
 <iframe id="app" allow="autoplay; fullscreen; camera *"></iframe>
+
+<div id="kamfoto" hidden>
+  <video playsinline muted autoplay></video>
+  <div class="kf-info" role="status"></div>
+  <label class="kf-native">Kamera HP<input type="file" accept="image/*" capture="environment"></label>
+  <div class="kf-bar">
+    <button type="button" class="kf-sm" data-x>Selesai</button>
+    <button type="button" class="kf-shot" data-shot aria-label="Ambil foto"></button>
+    <button type="button" class="kf-sm" data-flip>Putar</button>
+  </div>
+</div>
 
 <form id="kunci" hidden>
   <label for="kunci-isi">Kunci admin</label>
@@ -123,6 +152,90 @@ setTimeout(siap, 2000);   // layar loading tampil maksimal 2 detik (bisa lebih c
     try { localStorage.setItem(KEY_ADMIN, k); } catch (err) {}
     isian.value = '';
     buka(k);
+  });
+})();
+
+/* ---- KAMERA FOTO: aplikasi Apps Script berada di iframe bersarang yang tidak boleh memakai kamera.
+        Kamera dibuka di sini (halaman induk), foto dikirim ke aplikasi lewat postMessage. ---- */
+(function () {
+  const el = document.getElementById('kamfoto');
+  const v = el.querySelector('video'), info = el.querySelector('.kf-info');
+  let sumber = null, stream = null, facing = 'environment', terbuka = false;
+  function setInfo(t, bad) { info.textContent = t; info.className = 'kf-info' + (bad ? ' bad' : ''); }
+  function kirim(jenis, isi) {
+    try { if (sumber) sumber.postMessage(Object.assign({ aksaKam: jenis }, isi || {}), '*'); } catch (e) {}
+  }
+  function stop() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; v.srcObject = null; }
+  function tutup(beritahu) {
+    if (!terbuka) return;
+    terbuka = false; stop();
+    el.hidden = true; el.classList.remove('mati', 'depan', 'kilat');
+    if (beritahu) kirim('selesai');
+  }
+  function gagal(t) { stop(); setInfo(t, true); el.classList.add('mati'); }
+  async function mulai() {
+    stop();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return gagal('Kamera di layar tidak tersedia di sini. Pakai tombol "Kamera HP" di bawah.');
+    setInfo('Menyiapkan kamera...');
+    let s;
+    try {
+      s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch (e) {
+      return gagal((e.name === 'NotAllowedError' || e.name === 'SecurityError'
+        ? 'Izin kamera ditolak. Izinkan Kamera di pengaturan situs/aplikasi' : 'Kamera tidak bisa dibuka') +
+        ' (' + e.name + '). Atau pakai tombol "Kamera HP" di bawah.');
+    }
+    if (!terbuka) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+    stream = s; v.srcObject = stream;
+    try { await v.play(); } catch (e) {}
+    el.classList.remove('mati');
+    setInfo('Arahkan lalu ketuk tombol bulat');
+  }
+  function kecilkan(src, w, h) {   /* sisi terpanjang maks 2400 px, hasil JPEG dataURL */
+    const s = Math.min(1, 2400 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+  el.querySelector('[data-x]').onclick = function () { tutup(true); };
+  el.querySelector('[data-flip]').onclick = function () {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    el.classList.toggle('depan', facing === 'user');
+    mulai();
+  };
+  el.querySelector('[data-shot]').onclick = function () {
+    if (!stream || !v.videoWidth) return;
+    kirim('foto', { data: kecilkan(v, v.videoWidth, v.videoHeight) });
+    el.classList.add('kilat');
+    setTimeout(function () { el.classList.remove('kilat'); }, 120);
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+  };
+  el.querySelector('.kf-native input').addEventListener('change', function () {
+    const f = this.files[0]; this.value = '';
+    if (!f) return;
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = function () {
+      kirim('foto', { data: kecilkan(img, img.naturalWidth, img.naturalHeight) });
+      URL.revokeObjectURL(u);
+      setInfo('Foto dikirim. Ketuk "Kamera HP" lagi untuk menambah, atau "Selesai"');
+    };
+    img.onerror = function () { URL.revokeObjectURL(u); setInfo('Foto tidak dapat dibaca', true); };
+    img.src = u;
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) tutup(true); });
+  window.addEventListener('message', function (e) {
+    const d = e.data;
+    if (!d || !d.aksaKam) return;
+    if (d.aksaKam === 'buka') {
+      sumber = e.source;
+      try { e.source.postMessage({ aksaKam: 'siap' }, '*'); } catch (x) {}
+      terbuka = true; el.hidden = false;
+      mulai();
+    } else if (d.aksaKam === 'info') {
+      setInfo(d.t, d.bad);
+    }
   });
 })();
 
